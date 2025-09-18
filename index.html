@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nguyễn Phát - Tale Analyzer</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="icon" type="image/x-icon" href="icon.png">
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="site-header">
+            <div class="logo">
+                <h1>Tale Analyzer ✨</h1>
+                <p class="subtitle">Trợ lý Kịch bản AI</p>
+            </div>
+            <div class="header-actions">
+                <button id="settings-btn" class="settings-btn">
+                    <i class="fas fa-key"></i>
+                    <span>Quản lý Khóa API</span>
+                </button>
+            </div>
+        </header>
+
+        <main>
+            <div class="input-section">
+                <div class="input-mode-switcher">
+                    <label>
+                        <input type="radio" name="input-mode" value="paste" checked> Dán văn bản
+                    </label>
+                    <label>
+                        <input type="radio" name="input-mode" value="generate"> AI tạo truyện
+                    </label>
+                </div>
+
+                <div id="paste-story-section">
+                    <textarea id="story-input" rows="10" placeholder="Ngày xửa ngày xưa..."></textarea>
+                </div>
+
+                <div id="generate-story-section" class="hidden">
+                    <label for="topic-input">Nhập chủ đề hoặc ý tưởng chính</label>
+                    <div class="generate-controls">
+                        <input type="text" id="topic-input" placeholder="Ví dụ: một phi hành gia lạc giữa vũ trụ...">
+                        <button id="generate-story-btn">
+                            <i class="fas fa-wand-magic-sparkles"></i>
+                            <span>Tạo truyện</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="actions">
+                    <div class="scene-controls">
+                        <div class="control-group">
+                            <label for="scene-mode-select">Số phân cảnh:</label>
+                            <select id="scene-mode-select">
+                                <option value="auto">Tự động (8s/cảnh)</option>
+                                <option value="manual">Tùy chỉnh</option>
+                            </select>
+                        </div>
+                        <div id="manual-scene-input-container" class="control-group hidden">
+                            <label for="scene-count-input">Nhập số:</label>
+                            <input type="number" id="scene-count-input" value="10" min="1">
+                        </div>
+                    </div>
+                    
+                    <button id="analyze-btn" class="primary-btn">🚀 Phân tích</button>
+                    <button id="clear-btn">Xóa</button>
+                </div>
+                
+                <div id="progress-indicator" class="progress-indicator hidden">
+                    <p id="progress-text">Đang xử lý...</p>
+                    <div class="progress-bar-container">
+                        <div id="progress-bar" class="progress-bar"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="results-section">
+                <div class="tab-nav">
+                    <button class="tab-link active" data-tab="analysis-result">🎬 Kịch bản Tóm tắt</button>
+                    <button class="tab-link" data-tab="character-info">👤 Thông Tin Chủ Thể</button>
+                    <button class="tab-link" data-tab="portrait-prompt">🖼️ Prompt Chủ Thể</button>
+                    <button class="tab-link" data-tab="image-prompt">🎨 Kịch bản Ảnh</button>
+                    <button class="tab-link" data-tab="video-prompt">🎥 Kịch bản Video</button>
+                </div>
+
+                <div id="analysis-result" class="tab-content active"></div>
+                <div id="character-info" class="tab-content"></div>
+                <div id="portrait-prompt" class="tab-content"></div>
+                <div id="image-prompt" class="tab-content"></div>
+                <div id="video-prompt" class="tab-content"></div>
+            </div>
+        </main>
+        
+        <div id="export-container" class="export-container">
+            <button id="export-btn" class="hidden">Xuất ra Excel</button>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2>Nhập Khóa API Gemini</h2>
+            <p>Để sử dụng ứng dụng, vui lòng nhập Khóa API bạn đã lấy từ Google AI Studio. Khóa sẽ được lưu an toàn ngay trên trình duyệt này.</p>
+            <input type="password" id="api-key-input" placeholder="Dán Khóa API của bạn vào đây...">
+            <button id="save-api-key-btn" class="primary-btn">Lưu & Đóng</button>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="footer-grid">
+            <div class="footer-about">
+                <h3>Trình Phân Tích Truyện</h3>
+                <p>Tale Analyzer giúp tạo câu truyện của bạn thành kịch bản hình ảnh, video được phát triển bởi Nguyễn Phát.</p>
+            </div>
+            <div class="footer-contact">
+                <h3>Thông tin liên hệ</h3>
+                <ul class="contact-list">
+                    <li><i class="fas fa-user"></i> Nguyễn Phát</li>
+                    <li><i class="fas fa-phone"></i> 0386 865 151</li>
+                    <li><i class="fas fa-map-marker-alt"></i> Giá Rai, Bạc Liêu</li>
+                </ul>
+            </div>
+            <div class="footer-social">
+                <h3>Mạng xã hội</h3>
+                <div class="social-icons">
+                    <a href="https://www.facebook.com/nvphat92/" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                    <a href="#" aria-label="Youtube"><i class="fab fa-youtube"></i></a>
+                    <a href="#" aria-label="Tiktok"><i class="fab fa-tiktok"></i></a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2025 Tale Analyzer. Design by Nguyễn Phát.</p>
+        </div>
+    </footer>
+
+    <script src="js/main.js"></script>
+</body>
+</html>
