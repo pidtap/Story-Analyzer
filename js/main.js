@@ -11,9 +11,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const storyInput = document.getElementById('story-input');
     const tabs = document.querySelectorAll('.tab-link');
     const tabContents = document.querySelectorAll('.tab-content');
-    const sceneModeSelect = document.getElementById('scene-mode-select');
-    const manualSceneInputContainer = document.getElementById('manual-scene-input-container');
     const sceneCountInput = document.getElementById('scene-count-input');
+    const suggestScenesBtn = document.getElementById('suggest-scenes-btn');
     const progressIndicator = document.getElementById('progress-indicator');
     const progressText = document.getElementById('progress-text');
     const progressBar = document.getElementById('progress-bar');
@@ -26,19 +25,19 @@ document.addEventListener('DOMContentLoaded', () => {
     let analysisResultData = null;
 
     // --- Logic cho Modal Cài đặt ---
-    settingsBtn.addEventListener('click', () => modal.style.display = 'block');
+    settingsBtn.addEventListener('click', () => {
+        apiKeyInput.value = localStorage.getItem('geminiApiKey') || '';
+        modal.style.display = 'block';
+    });
     closeBtn.addEventListener('click', () => modal.style.display = 'none');
     window.addEventListener('click', (event) => {
         if (event.target == modal) modal.style.display = 'none';
     });
     saveApiKeyBtn.addEventListener('click', () => {
-        localStorage.setItem('geminiApiKey', apiKeyInput.value);
+        localStorage.setItem('geminiApiKey', apiKeyInput.value.trim());
         modal.style.display = 'none';
-        alert('Khóa API đã được lưu!');
+        alert('Khóa API Gemini đã được lưu!');
     });
-    if (localStorage.getItem('geminiApiKey')) {
-        apiKeyInput.value = localStorage.getItem('geminiApiKey');
-    }
 
     // --- Logic cho Tabs ---
     tabs.forEach(tab => {
@@ -61,11 +60,12 @@ document.addEventListener('DOMContentLoaded', () => {
         tabContents.forEach(c => c.classList.remove('active'));
         tabContents[0].classList.add('active');
         exportBtn.classList.add('hidden');
+        sceneCountInput.value = 5;
     });
 
     analyzeBtn.addEventListener('click', analyzeStory);
     exportBtn.addEventListener('click', exportToExcel);
-    sceneModeSelect.addEventListener('change', (e) => manualSceneInputContainer.classList.toggle('hidden', e.target.value !== 'manual'));
+    
     inputModeRadios.forEach(radio => {
         radio.addEventListener('change', () => {
             pasteStorySection.classList.toggle('hidden', radio.value !== 'paste');
@@ -73,16 +73,37 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // --- LOGIC NÚT GỢI Ý SỐ PHÂN CẢNH ---
+    function calculateDefaultScenes() {
+        const storyText = storyInput.value;
+        if (!storyText.trim()) {
+            return 5;
+        }
+        const wordCount = storyText.split(/\s+/).filter(Boolean).length;
+        const readingTimeInSeconds = Math.ceil(wordCount / 3);
+        const numberOfScenes = Math.max(1, Math.ceil(readingTimeInSeconds / 8));
+        return numberOfScenes;
+    }
+
+    suggestScenesBtn.addEventListener('click', () => {
+        const suggestedScenes = calculateDefaultScenes();
+        sceneCountInput.value = suggestedScenes;
+    });
+
+    // --- Chức năng tạo truyện ---
     generateStoryBtn.addEventListener('click', async () => {
         const topic = topicInput.value.trim();
         const apiKey = localStorage.getItem('geminiApiKey');
-        if (!apiKey) return alert('Vui lòng vào "Cài đặt" để nhập Khóa API của bạn!');
+        if (!apiKey) return alert('Vui lòng vào "Quản lý Khóa API" để nhập Khóa API của bạn!');
         if (!topic) return alert('Vui lòng nhập chủ đề để AI tạo truyện!');
+        
         generateStoryBtn.disabled = true;
         generateStoryBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i><span>Đang viết...</span>`;
-        const model = 'gemini-1.5-flash-latest';
+        
+        const model = 'gemini-2.5-flash';
         const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
         const prompt = `Viết một câu chuyện ngắn bằng tiếng Việt (khoảng 300-500 từ) dựa trên chủ đề: "${topic}".`;
+
         try {
             const response = await fetch(API_URL, {
                 method: 'POST',
@@ -92,23 +113,22 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) throw new Error((await response.json()).error.message);
             const data = await response.json();
             const generatedStory = data.candidates[0]?.content?.parts[0]?.text;
+
             if (generatedStory) {
                 storyInput.value = generatedStory;
+                sceneCountInput.value = calculateDefaultScenes();
                 document.querySelector('input[name="input-mode"][value="paste"]').checked = true;
                 pasteStorySection.classList.remove('hidden');
                 generateStorySection.classList.add('hidden');
             }
-        } catch (error) {
+        } catch (error)
+        {
             alert(`Đã có lỗi xảy ra khi tạo truyện: ${error.message}`);
         } finally {
             generateStoryBtn.disabled = false;
             generateStoryBtn.innerHTML = `<i class="fas fa-wand-magic-sparkles"></i><span>Tạo truyện</span>`;
         }
     });
-
-    async function getEstimatedReadingTime(story) {
-        return Math.ceil(story.split(/\s+/).length / 3);
-    }
     
     function startCooldown() {
         let seconds = 60;
@@ -125,38 +145,35 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 1000);
     }
 
+    // --- Chức năng Phân tích ---
     async function analyzeStory() {
         const story = storyInput.value.trim();
         const apiKey = localStorage.getItem('geminiApiKey');
-        if (!apiKey || !story) return alert('Vui lòng nhập Khóa API và câu chuyện!');
+
+        if (!apiKey || !story) return alert('Vui lòng nhập Khóa API Gemini và câu chuyện!');
 
         analyzeBtn.disabled = true;
         clearBtn.disabled = true;
         settingsBtn.disabled = true;
         exportBtn.classList.add('hidden');
         progressIndicator.classList.remove('hidden');
-        progressText.innerText = 'Bước 1/2: Ước tính thời lượng...';
+        progressText.innerText = 'Bước 1/2: Chuẩn bị phân tích...';
         progressBar.style.width = '10%';
 
         try {
-            const numberOfScenes = sceneModeSelect.value === 'auto'
-                ? Math.max(1, Math.ceil(await getEstimatedReadingTime(story) / 8))
-                : parseInt(sceneCountInput.value, 10) || 10;
+            const numberOfScenes = parseInt(sceneCountInput.value, 10) || 5; 
             
             progressText.innerText = `Bước 2/2: Phân tích và tạo ${numberOfScenes} kịch bản...`;
             progressBar.style.width = '50%';
             
-            const model = 'gemini-1.5-flash-latest';
+            const model = 'gemini-2.5-flash';
             const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
             
-            // =================================================================
-            // === PROMPT NÂNG CẤP TƯ DUY ĐẠO DIỄN HÌNH ẢNH ===
-            // =================================================================
-            const prompt = `
-                Bạn là một Đạo diễn Hình ảnh (Cinematographer) và Kỹ sư Kịch bản Hình ảnh (Prompt Engineer) chuyên nghiệp. Nhiệm vụ của bạn là chuyển thể một câu chuyện thành bộ dữ liệu sản xuất với chất lượng điện ảnh.
+            const mainPrompt = `
+                Bạn là một Đạo diễn Hình ảnh và Kỹ sư Kịch bản AI chuyên nghiệp. Nhiệm vụ của bạn là chuyển thể một câu chuyện tiếng Việt thành một bộ dữ liệu JSON chi tiết.
 
                 **QUY TẮC TỐI THƯỢNG:**
-                1.  **NGÔN NGỮ:** TOÀN BỘ NỘI DUNG TRẢ VỀ PHẢI LÀ **TIẾNG VIỆT**.
+                1.  **NGÔN NGỮ:** TOÀN BỘ NỘI DUNG TRẢ VỀ, BAO GỒM CÁC PROMPT, PHẢI LÀ **TIẾNG VIỆT**.
                 2.  **SỐ LƯỢNG:** PHẢI TẠO RA CHÍNH XÁC **${numberOfScenes}** PHÂN CẢNH.
                 3.  **CÚ PHÁP JSON:** Luôn đảm bảo JSON hợp lệ.
 
@@ -174,70 +191,72 @@ document.addEventListener('DOMContentLoaded', () => {
                   }]
                 }
 
-                **HƯỚNG DẪN TƯ DUY ĐẠO DIỄN HÌNH ẢNH (BẮT BUỘC ÁP DỤNG):**
-                Khi tạo prompt, bạn phải mô tả chi tiết và chuyên sâu:
-                - **[Bối cảnh]:** Không chỉ là "trong rừng", mà phải là "trong một khu rừng tre rậm rạp lúc hoàng hôn, ánh nắng vàng xuyên qua kẽ lá, bụi bay trong không khí".
-                - **[Ánh sáng]:** Không chỉ là "ánh sáng ấm", mà phải là "ánh sáng viền (rim light) màu vàng kim từ mặt trời lặn, tạo khối kịch tính (dramatic) trên nhân vật, vùng tối sâu".
-                - **[Bố cục & Góc nhìn]:** Sử dụng thuật ngữ chuyên nghiệp. Ảnh: "trung cảnh (medium shot), nhân vật ở trung tâm, quy tắc 1/3". Video: "máy quay theo dõi từ phía sau (tracking shot), chuyển sang lia máy chậm (slow pan) để lộ ra..."
+                **QUY TRÌNH LÀM VIỆC CHI TIẾT:**
 
-                **QUY TRÌNH LÀM VIỆC:**
-
-                **1. BƯỚC 1 - TẠO "HỒ SƠ GỐC" NHÂN VẬT:**
-                   - Với mỗi nhân vật, điền ĐẦY ĐỦ thông tin bằng **Tiếng Việt** vào object "ho_so_goc".
-
-                **2. BƯỚC 2 - TẠO PROMPT TỔNG HỢP THEO MẪU:**
-                   - Tạo ra các prompt hoàn chỉnh, mượt mà bằng **Tiếng Việt** theo định dạng [Key: Value].
-                   - **QUY TẮC ĐỒNG NHẤT NHÂN VẬT:** Khi tạo prompt cho cảnh, **BẮT BUỘC** phải bắt đầu bằng cách lấy và ghép các thông tin **[Định danh nhân vật]**, **[Ngoại hình]**, **[Đặc điểm độc nhất]**, và **[Trang phục hoặc phụ kiện]** từ "hồ sơ gốc" của nhân vật đó.
-                   - Tuân thủ nghiêm ngặt **MẪU PROMPT TỔNG HỢP** bằng **Tiếng Việt** sau đây:
-
-                **MẪU PROMPT TỔNG HỢP (BẮT BUỘC SỬ DỤNG LÀM KHUÔN MẪU):**
-                [Định danh nhân vật: một chiến binh samurai Nhật Bản, khoảng 30 tuổi]
-                [Ngoại hình: khuôn mặt góc cạnh, ánh mắt sắc bén, tóc búi kiểu chonmage, có một vết sẹo nhỏ trên lông mày trái]
-                [Đặc điểm độc nhất: vết sẹo trên lông mày trái]
-                [Trang phục hoặc phụ kiện: mặc bộ giáp samurai truyền thống màu xanh đậm, đeo thanh katana bên hông]
-                [Tư thế & Biểu cảm: tư thế thủ thế vững chãi, biểu cảm tập trung cao độ]
-                [Hành động / Chuyển động: (Chỉ cho Video) đang chạy nhanh qua khu rừng, rút kiếm dứt khoát]
-                [Bối cảnh: trong một khu rừng tre cao vút lúc hoàng hôn, mặt đất phủ đầy lá khô]
-                [Phong cách: siêu thực, 8K, điện ảnh, chân dung quang học, tỉ lệ 16:9]
-                [Ánh sáng: ánh sáng viền màu vàng kim của giờ vàng (golden hour), tạo bóng đổ dài, tương phản cao]
-                [Bố cục: trung cảnh theo dõi (medium tracking shot), chuyển động chậm (slow motion) khi rút kiếm]
-                [Thời lượng: (Chỉ cho Video) 8 giây]
-                [Âm thanh: (Chỉ cho Video) nhạc nền hùng tráng (epic orchestra), tiếng xào xạc của lá tre]
-                [Prompt loại trừ: mờ, lỗi, méo mặt, thừa chi, watermark, chữ]
+                **BƯỚC 1: PHÂN TÍCH VÀ TẠO HỒ SƠ NHÂN VẬT**
+                - Đọc kỹ câu chuyện, xác định nhân vật.
+                - Với mỗi nhân vật, tuân thủ nghiêm ngặt **CẤU TRÚC MÔ TẢ NHÂN VẬT ĐỒNG NHẤT** dưới đây để điền thông tin vào "ho_so_goc" và tạo ra "prompt_chan_dung".
 
                 ---
+                **CẤU TRÚC MÔ TẢ NHÂN VẬT ĐỒNG NHẤT (ÁP DỤNG CHO BƯỚC 1):**
+                1.  **Thông tin cơ bản:** Loại (Người/Con vật), Giới tính, Tuổi, Nguồn gốc.
+                2.  **Ngoại hình chi tiết:** Khuôn mặt, Tóc/Lông, Cơ thể, và **Điểm nhấn nhận diện** (chi tiết cố định như vết sẹo, trang sức đặc trưng, màu mắt...).
+                3.  **Phong cách & trang phục:** Quần áo, phụ kiện, màu sắc chủ đạo.
+                4.  **Tư thế & biểu cảm (Cho ảnh chân dung):** Tư thế, biểu cảm mặc định.
+                5.  **Bối cảnh & ánh sáng (Cho ảnh chân dung):** Phông nền đơn giản, ánh sáng dịu.
+                6.  **Phong cách hình ảnh:** photorealistic, ultra realistic, highly detailed.
+                7.  **Nhận diện đồng nhất:** Tập trung vào việc mô tả lặp lại "Điểm nhấn nhận diện".
+
+                **MẪU PROMPT CHÂN DUNG (DÙNG ĐỂ TẠO "prompt_chan_dung" BẰNG TIẾNG VIỆT):**
+                [Định danh nhân vật: người phụ nữ châu Á 25 tuổi]
+                [Ngoại hình: khuôn mặt trái xoan, tóc đen dài thẳng, da trắng, mắt nâu]
+                [Đặc điểm độc nhất: vết sẹo trên má trái]
+                [Trang phục hoặc phụ kiện: mặc trang phục truyền thống màu đỏ với hoa văn vàng]
+                [Tư thế & Biểu cảm: đứng, mỉm cười nhẹ]
+                [Bối cảnh: phông nền studio đơn giản, ánh sáng điện ảnh dịu]
+                [Phong cách: siêu thực, 8K, chân dung quang học]
+                ---
+
+                **BƯỚC 2: CHUYỂN THỂ CÂU CHUYỆN THÀNH CÁC PHÂN CẢNH**
+                - Chia câu chuyện thành **${numberOfScenes}** phân cảnh.
+                - **LOGIC ĐỒNG BỘ NHÂN VẬT:** Khi tạo prompt cho một cảnh có nhân vật, **BẮT BUỘC** phải lấy **NGUYÊN VĂN** giá trị của "prompt_chan_dung" đã tạo cho nhân vật đó ở Bước 1 và đặt nó vào phần đầu của prompt cảnh. Sau đó, mới thêm các chi tiết về hành động và bối cảnh của riêng cảnh đó.
+                - **LOGIC THOẠI CHO VIDEO (CỰC KỲ QUAN TRỌNG):** Khi tạo "prompt_video", nếu phân cảnh có lời thoại, bạn phải làm 3 việc: 
+                    1. **Xác định AI đang nói**.
+                    2. **Phân tích ngữ cảnh để suy ra TÔNG GIỌNG** (ví dụ: triều mến, giận dữ, thì thầm, vui vẻ).
+                    3. **Kết hợp tất cả** theo định dạng bắt buộc sau: **[Tên nhân vật] nói với giọng [tông giọng] Nói bằng tiếng việt : "Nội dung câu thoại."**.
+
+                **MẪU PROMPT PHÂN CẢNH (DÙNG CHO BƯỚC 2):**
+
+                * **PROMPT ẢNH:**
+                    "Prompt: [SAO CHÉP NGUYÊN VĂN PROMPT CHÂN DUNG VÀO ĐÂY], [Hành động/Tư thế trong cảnh], trong [Bối cảnh & môi trường của cảnh]. Biểu cảm [Biểu cảm trong cảnh].\\n---\\nPrompt loại trừ: sai khuôn mặt, thừa chi, mờ, chất lượng thấp, chữ ký, văn bản."
+
+                * **PROMPT VIDEO:**
+                    "Prompt: [SAO CHÉP NGUYÊN VĂN PROMPT CHÂN DUNG VÀO ĐÂY], [Hành động/Tư thế trong cảnh], trong [Bối cảnh & môi trường của cảnh]. [Tên nhân vật] nói với giọng [tông giọng] Nói bằng tiếng việt : "câu thoại nếu có". Chuyển động camera: [Camera]. Âm thanh: [Âm thanh/Nhạc nền].\\n---\\nPrompt loại trừ: sai khuôn mặt, thừa chi, mờ, chất lượng thấp, chuyển động giật, FPS thấp, chữ ký, văn bản."
+                ---
+
                 **Câu chuyện cần phân tích:**
                 "${story}"
             `;
-
+            
             const response = await fetch(API_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    contents: [{ parts: [{ text: prompt }] }],
+                    contents: [{ parts: [{ text: mainPrompt }] }],
                     generationConfig: { responseMimeType: "application/json" }
                 }),
             });
-
             if (!response.ok) {
-                analyzeBtn.disabled = false; 
                 const errorData = await response.json();
-                throw new Error(`Lỗi API: ${errorData.error.message}`);
+                throw new Error(`Lỗi API Gemini: ${errorData.error.message}`);
             }
             const data = await response.json();
+            const rawJsonText = data.candidates[0].content.parts[0].text;
+
             progressBar.style.width = '100%';
             progressText.innerText = 'Hoàn tất!';
             
-            let rawJsonText = data.candidates[0].content.parts[0].text;
-            const startIndex = rawJsonText.indexOf('{');
-            const endIndex = rawJsonText.lastIndexOf('}');
-            if (startIndex === -1 || endIndex === -1) {
-                throw new Error("Không tìm thấy JSON object hợp lệ trong phản hồi của AI.");
-            }
-            const jsonString = rawJsonText.substring(startIndex, endIndex + 1);
-            const cleanedJsonText = jsonString.replace(/\\(?!["\\/bfnrtu])/g, '\\\\');
-            analysisResultData = JSON.parse(cleanedJsonText);
-            
+            analysisResultData = JSON.parse(rawJsonText.trim());
             const characters = analysisResultData.danh_sach_nhan_vat || [];
             const scenes = analysisResultData.danh_sach_phan_canh || [];
 
@@ -254,17 +273,18 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (error) {
             console.error("Lỗi khi gọi API:", error);
             alert(`Đã xảy ra lỗi khi phân tích. \n\nChi tiết: ${error}`);
-            analyzeBtn.disabled = false;
         } finally {
             setTimeout(() => {
                 progressIndicator.classList.add('hidden');
                 progressBar.style.width = '0%';
                 clearBtn.disabled = false;
                 settingsBtn.disabled = false;
+                analyzeBtn.disabled = false;
             }, 1000);
         }
     }
     
+    // --- Các hàm hiển thị và xuất file (Không thay đổi) ---
     function displayCharacters(characters) {
         const characterInfoDiv = document.getElementById('character-info');
         characterInfoDiv.innerHTML = '';

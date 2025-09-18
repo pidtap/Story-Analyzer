@@ -500,3 +500,48 @@ input[type=number]::-webkit-inner-spin-button {
 input[type=number] {
   -moz-appearance: textfield;
 }
+/* === START: CSS SỬA LỖI GIAO DIỆN MOBILE === */
+
+@media (max-width: 768px) {
+    /* Sửa lỗi tràn cho nút "Tạo truyện" */
+    .generate-controls {
+        flex-wrap: wrap;
+    }
+
+    .generate-controls input {
+        width: 100%;
+        margin-bottom: 1rem;
+    }
+
+    /* Sửa lỗi tràn cho các nút hành động (Phân tích, Xóa) */
+    .scene-controls {
+        width: 100%;
+        margin-right: 0;
+        margin-bottom: 1rem;
+        justify-content: space-between;
+    }
+
+    .actions {
+        justify-content: flex-end; /* Đẩy các nút Phân tích, Xóa về phía bên phải */
+    }
+}
+
+/* === END: CSS SỬA LỖI GIAO DIỆN MOBILE === */
+//* === START: CSS CHO NÚT GỢI Ý PHÂN CẢNH (ĐÃ SỬA) === */
+.suggest-btn {
+    padding: 8px 12px;
+    background-color: #333;
+    color: var(--primary-color);
+    font-size: 0.9rem;
+    border: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+}
+
+.suggest-btn:hover:not(:disabled) {
+    background-color: var(--primary-color);
+    color: white;
+}
+/* === END: CSS CHO NÚT GỢI Ý PHÂN CẢNH === */
