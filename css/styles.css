@@ -296,6 +296,7 @@ textarea {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 0.75rem;
+    gap: 1rem;
 }
 
 .copy-btn {
@@ -320,6 +321,26 @@ textarea {
     background-color: var(--success-color);
     color: white;
 }
+
+/* === CSS MỚI CHO NÚT "TẠO PROMPT" === */
+.generate-prompt-btn {
+    background-color: var(--primary-color-dark);
+    color: white;
+    padding: 8px 12px;
+    font-size: 0.9rem;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.generate-prompt-btn:hover:not(:disabled) {
+    background-color: var(--primary-color);
+}
+.generate-prompt-btn.loading {
+    cursor: progress;
+}
+/* ======================================= */
+
 
 .export-container {
     padding: 0;
@@ -389,14 +410,14 @@ html, textarea, .tab-content {
     background-color: var(--primary-color);
 }
 
-.character-card, .prompt-card {
+.character-card, .prompt-card, .summary-card {
     border-left: 4px solid var(--primary-color);
     background-color: #252525;
     padding: 1.25rem;
     margin-bottom: 1.5rem;
     border-radius: 0 8px 8px 0;
 }
-.character-card h3, .prompt-card h3 {
+.character-card h3, .prompt-card h3, .summary-card h3 {
     color: var(--primary-color);
     margin-bottom: 1rem;
 }
@@ -414,14 +435,32 @@ html, textarea, .tab-content {
     width: 180px;
 }
 
-/* === THÊM MỚI: CSS CHO PROMPT TEXT ĐỂ TỰ XUỐNG DÒNG === */
 pre.prompt-text {
-    white-space: pre-wrap;     /* Giữ các ký tự xuống dòng, nhưng tự động ngắt các dòng dài */
-    word-wrap: break-word;     /* Đảm bảo các từ dài không làm vỡ layout */
-    font-family: inherit;      /* Dùng font chữ chung của trang web */
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-family: inherit;
     margin: 0;
+    background-color: #1a1a1a;
+    padding: 1rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
 }
-/* ======================================================= */
+
+.prompt-label {
+    font-size: 0.8rem;
+    color: var(--text-secondary-color);
+    text-transform: uppercase;
+    margin: 1.25rem 0 0.5rem 0;
+    font-weight: 700;
+}
+
+.prompt-description-vi {
+    color: var(--text-secondary-color);
+    margin-bottom: 1rem;
+    font-style: italic;
+    padding-left: 1rem;
+    border-left: 2px solid var(--primary-color-dark);
+}
 
 .site-footer {
     padding: 2.5rem 1rem 1rem;
@@ -500,10 +539,8 @@ input[type=number]::-webkit-inner-spin-button {
 input[type=number] {
   -moz-appearance: textfield;
 }
-/* === START: CSS SỬA LỖI GIAO DIỆN MOBILE === */
 
 @media (max-width: 768px) {
-    /* Sửa lỗi tràn cho nút "Tạo truyện" */
     .generate-controls {
         flex-wrap: wrap;
     }
@@ -513,7 +550,6 @@ input[type=number] {
         margin-bottom: 1rem;
     }
 
-    /* Sửa lỗi tràn cho các nút hành động (Phân tích, Xóa) */
     .scene-controls {
         width: 100%;
         margin-right: 0;
@@ -522,12 +558,10 @@ input[type=number] {
     }
 
     .actions {
-        justify-content: flex-end; /* Đẩy các nút Phân tích, Xóa về phía bên phải */
+        justify-content: flex-end;
     }
 }
 
-/* === END: CSS SỬA LỖI GIAO DIỆN MOBILE === */
-//* === START: CSS CHO NÚT GỢI Ý PHÂN CẢNH (ĐÃ SỬA) === */
 .suggest-btn {
     padding: 8px 12px;
     background-color: #333;
@@ -544,4 +578,55 @@ input[type=number] {
     background-color: var(--primary-color);
     color: white;
 }
-/* === END: CSS CHO NÚT GỢI Ý PHÂN CẢNH === */
+/* --- Custom Alert Modal Styles --- */
+.alert-content {
+    max-width: 450px;
+    text-align: center;
+    padding-top: 2.5rem; /* More space for icon */
+}
+
+.alert-content p {
+    margin-bottom: 1.5rem;
+    font-size: 1.1rem;
+    line-height: 1.7;
+}
+
+#custom-alert-close-btn {
+    min-width: 100px;
+}
+
+/* Thêm icon và màu sắc cho các loại thông báo */
+.alert-content::before {
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    font-size: 2.5rem;
+    position: absolute;
+    top: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: var(--surface-color);
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    line-height: 50px;
+    text-align: center;
+    border: 3px solid;
+}
+
+.alert-content.success::before {
+    content: "\f058"; /* fas fa-check-circle */
+    color: var(--success-color);
+    border-color: var(--success-color);
+}
+
+.alert-content.error::before {
+    content: "\f06a"; /* fas fa-exclamation-circle */
+    color: #E94B3C;
+    border-color: #E94B3C;
+}
+
+.alert-content.info::before {
+    content: "\f05a"; /* fas fa-info-circle */
+    color: var(--primary-color);
+    border-color: var(--primary-color);
+}

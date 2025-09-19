@@ -60,7 +60,8 @@
                         </div>
                     </div>
                     
-                    <button id="analyze-btn" class="primary-btn">🚀 Phân tích</button>
+                    <button id="analyze-characters-btn" class="primary-btn">👤 Phân tích Chủ thể</button>
+                    <button id="analyze-scenes-btn" class="primary-btn">🎬 Phân tích Phân cảnh</button>
                     <button id="clear-btn">Xóa</button>
                 </div>
                 
@@ -72,18 +73,18 @@
                 </div>
             </div>
 
-            <div class="results-section">
+            <div id="results-section" class="results-section">
                 <div class="tab-nav">
-                    <button class="tab-link active" data-tab="analysis-result">🎬 Kịch bản Tóm tắt</button>
-                    <button class="tab-link" data-tab="character-info">👤 Thông Tin Chủ Thể</button>
+                    <button class="tab-link active" data-tab="character-info">👤 Thông Tin Chủ Thể</button>
                     <button class="tab-link" data-tab="portrait-prompt">🖼️ Prompt Chủ Thể</button>
+                    <button class="tab-link" data-tab="analysis-result">🎬 Kịch bản Tóm tắt</button>
                     <button class="tab-link" data-tab="image-prompt">🎨 Kịch bản Ảnh</button>
                     <button class="tab-link" data-tab="video-prompt">🎥 Kịch bản Video</button>
                 </div>
 
-                <div id="analysis-result" class="tab-content active"></div>
-                <div id="character-info" class="tab-content"></div>
+                <div id="character-info" class="tab-content active"></div>
                 <div id="portrait-prompt" class="tab-content"></div>
+                <div id="analysis-result" class="tab-content"></div>
                 <div id="image-prompt" class="tab-content"></div>
                 <div id="video-prompt" class="tab-content"></div>
             </div>
@@ -130,6 +131,12 @@
         <div class="footer-bottom">
             <p>&copy; 2025 Tale Analyzer. Design by Nguyễn Phát.</p>
         </div>
+        <div id="custom-alert-modal" class="modal">
+        <div class="modal-content alert-content">
+            <p id="custom-alert-text"></p>
+            <button id="custom-alert-close-btn" class="primary-btn">OK</button>
+        </div>
+    </div>
     </footer>
 
     <script src="js/main.js"></script>
